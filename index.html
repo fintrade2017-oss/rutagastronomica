@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Gastronómico Lisboa: Tascas & Pastelerías</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root { --primary: #2c3e50; --tasca: #e67e22; --pastry: #27ae60; --rossio: #2980b9; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f4f4f4; }
+        .header { background: var(--primary); color: white; padding: 15px; text-align: center; sticky; top: 0; z-index: 1000; }
+        #map { height: 50vh; width: 100%; border-bottom: 3px solid var(--primary); }
+        .container { padding: 15px; max-width: 800px; margin: auto; }
+        .card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-left: 5px solid; }
+        .tasca { border-left-color: var(--tasca); }
+        .pastry { border-left-color: var(--pastry); }
+        .rossio-extra { border-left-color: var(--rossio); }
+        h2 { font-size: 1.1rem; margin: 0 0 5px 0; color: #333; }
+        p { margin: 5px 0; font-size: 0.9rem; color: #666; }
+        .btn-call { display: inline-block; background: #eee; padding: 8px 12px; border-radius: 5px; text-decoration: none; color: #333; font-weight: bold; margin-top: 5px; font-size: 0.85rem; }
+        .btn-call:hover { background: #ddd; }
+        .tag { font-size: 0.7rem; font-weight: bold; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; color: white; }
+        .bg-tasca { background: var(--tasca); }
+        .bg-pastry { background: var(--pastry); }
+        .bg-rossio { background: var(--rossio); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Lisboa: Ruta 35 Joyas</h1>
+    <p>Tascas, Pastelerías & Especial Rossio</p>
+</div>
+
+<div id="map"></div>
+
+<div class="container" id="lista">
+    </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    var map = L.map('map').setView([38.715, -9.141], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    const locales = [
+        // --- TASCAS (GESTIÓN LOCAL) ---
+        {n: "Cacué (Picoas)", c: [38.7303, -9.1478], t: "+351 21 581 0538", d: "Tasca moderna impecable.", cat: "tasca"},
+        {n: "Zé dos Cornos", c: [38.7145, -9.1358], t: "+351 21 886 9641", d: "Bacalao a la brasa auténtico.", cat: "tasca"},
+        {n: "Zé da Mouraria", c: [38.7161, -9.1352], t: "+351 21 886 5436", d: "Platos enormes para compartir.", cat: "tasca"},
+        {n: "Tasquinha do Lagarto", c: [38.7358, -9.1652], t: "+351 21 388 7390", d: "El templo del Arroz de Cabidela.", cat: "tasca"},
+        {n: "Adega da Tia Matilde", c: [38.7425, -9.1578], t: "+351 21 797 2172", d: "Cocina tradicional de alto nivel.", cat: "tasca"},
+        {n: "Imperial de Campo Ourique", c: [38.7168, -9.1655], t: "+351 21 395 2124", d: "Pura tasca de barrio, muy local.", cat: "tasca"},
+        {n: "Das Flores (Chiado)", c: [38.7105, -9.1432], t: "+351 21 347 9418", d: "Taberna mítica, llega temprano.", cat: "tasca"},
+        {n: "Adega do Solar Presuntos", c: [38.7178, -9.1412], t: "+351 21 342 4253", d: "Histórica y familiar.", cat: "tasca"},
+        {n: "O Galito (Carnide)", c: [38.7595, -9.1912], t: "+351 21 711 1088", d: "Esencia del Alentejo.", cat: "tasca"},
+        {n: "Stop do Bairro", c: [38.7155, -9.1685], t: "+351 21 388 8894", d: "Comida casera y ambiente único.", cat: "tasca"},
+
+        // --- ROSSIO Y BAIXA (SORPRESAS TURÍSTICAS PERO LOCALES) ---
+        {n: "A Tendinha do Rossio", c: [38.7138, -9.1395], t: "Sin reserva", d: "La taberna más antigua. Bocatas de pescado.", cat: "rossio-extra"},
+        {n: "Beira Gare (Rossio)", c: [38.7144, -9.1408], t: "+351 21 342 0405", d: "Famoso por sus bifanas y platos rápidos.", cat: "rossio-extra"},
+        {n: "Restaurante João do Grão", c: [38.7128, -9.1375], t: "+351 21 342 4757", d: "Clásico de Baixa, buen bacalao con garbanzos.", cat: "rossio-extra"},
+        {n: "O Bacalhoeiro", c: [38.7102, -9.1342], t: "+351 21 886 5088", d: "Especialistas en bacalao gestión local.", cat: "rossio-extra"},
+        {n: "Uma (Marisquería)", c: [38.7122, -9.1382], t: "+351 21 342 7425", d: "El mejor arroz de marisco (sitio humilde).", cat: "rossio-extra"},
+
+        // --- PASTELERÍAS (PLATO ÚNICO) ---
+        {n: "Pastelaria Versailles", c: [38.7335, -9.1458], t: "+351 21 354 6344", d: "Lujo clásico, plato del día excelente.", cat: "pastry"},
+        {n: "Pastelaria São Roque", c: [38.7142, -9.1448], t: "+351 21 342 4355", d: "Preciosa, ideal almuerzo rápido.", cat: "pastry"},
+        {n: "Confeitaria Nacional", c: [38.7118, -9.1388], t: "+351 21 342 4470", d: "Almuerzo en la planta superior.", cat: "pastry"},
+        {n: "Padaria do Povo", c: [38.7158, -9.1645], t: "+351 21 362 0230", d: "Terraza y precios populares.", cat: "pastry"},
+        {n: "A Mexicana", c: [38.7365, -9.1365], t: "+351 21 848 6117", d: "Histórica y contundente.", cat: "pastry"}
+        // ... (se pueden añadir más siguiendo este formato)
+    ];
+
+    const listaDiv = document.getElementById('lista');
+
+    locales.forEach(p => {
+        // Añadir al Mapa
+        let color = p.cat === 'tasca' ? '#e67e22' : (p.cat === 'pastry' ? '#27ae60' : '#2980b9');
+        let icon = L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div style="background-color:${color}; width:12px; height:12px; border-radius:50%; border:2px solid white;"></div>`,
+            iconSize: [15, 15]
+        });
+        L.marker(p.c, {icon: icon}).addTo(map).bindPopup(`<b>${p.n}</b><br>${p.d}<br><a href="tel:${p.t}">${p.t}</a>`);
+
+        // Añadir a la Lista
+        const card = document.createElement('div');
+        card.className = `card ${p.cat}`;
+        card.innerHTML = `
+            <span class="tag bg-${p.cat}">${p.cat.replace('-extra','')}</span>
+            <h2>${p.n}</h2>
+            <p>${p.d}</p>
+            <a href="tel:${p.t}" class="btn-call">📞 Llamar: ${p.t}</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=${p.c[0]},${p.c[1]}" target="_blank" class="btn-call">📍 Mapa</a>
+        `;
+        listaDiv.appendChild(card);
+    });
+</script>
+</body>
+</html>
